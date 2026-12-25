@@ -1,0 +1,360 @@
+代码附录
+《计算机网络》课程设计　图书馆组网　组号 29
+成员：接入层、核心层、出口与无线（三人分工）
+说明：按 S-Core → S1 → S2 → S3 → R1 → ISP 顺序列出各设备完整配置；
+　　　两台 Server-PT 与无线 AP（WRT300N）为图形界面配置，过程见报告 3.3.6 节。
+
+S-Core配置命令如下：
+enable
+configure terminal
+hostname S-Core
+enable secret 123
+service password-encryption
+line console 0
+password 123
+login
+exit
+line vty 0 4
+password 123
+login
+exit
+ip routing
+access-list 10 permit 192.168.99.0 0.0.0.255
+line vty 0 4
+access-class 10 in
+exit
+vtp mode server
+vtp domain LIB2026
+vtp password lib123
+vlan 10
+name DZYL
+exit
+vlan 20
+name JYLT
+exit
+vlan 30
+name SKBC
+exit
+vlan 40
+name GGXX
+exit
+vlan 50
+name WLAN
+exit
+vlan 60
+name SRV
+exit
+vlan 99
+name GUANLI
+exit
+interface range fastEthernet 0/23 - 24
+switchport trunk encapsulation dot1q
+switchport mode trunk
+channel-group 1 mode active
+exit
+interface port-channel 1
+switchport trunk encapsulation dot1q
+switchport mode trunk
+exit
+interface fastEthernet 0/2
+switchport trunk encapsulation dot1q
+switchport mode trunk
+exit
+interface fastEthernet 0/3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+exit
+interface fastEthernet 0/1
+no switchport
+ip address 192.168.1.1 255.255.255.252
+no shutdown
+exit
+interface vlan 10
+ip address 192.168.10.254 255.255.255.0
+no shutdown
+exit
+interface vlan 20
+ip address 192.168.20.254 255.255.255.0
+no shutdown
+exit
+interface vlan 30
+ip address 192.168.30.254 255.255.255.0
+no shutdown
+exit
+interface vlan 40
+ip address 192.168.40.254 255.255.255.0
+no shutdown
+exit
+interface vlan 50
+ip address 192.168.50.254 255.255.255.0
+no shutdown
+exit
+interface vlan 60
+ip address 192.168.60.254 255.255.255.0
+no shutdown
+exit
+interface vlan 99
+ip address 192.168.99.254 255.255.255.0
+no shutdown
+exit
+interface range fastEthernet 0/10 - 11
+switchport mode access
+switchport access vlan 60
+exit
+interface fastEthernet 0/20
+switchport mode access
+switchport access vlan 99
+exit
+ip dhcp excluded-address 192.168.10.1 192.168.10.9
+ip dhcp excluded-address 192.168.20.1 192.168.20.9
+ip dhcp excluded-address 192.168.40.1 192.168.40.9
+ip dhcp excluded-address 192.168.50.1 192.168.50.9
+ip dhcp pool VLAN10
+network 192.168.10.0 255.255.255.0
+default-router 192.168.10.254
+dns-server 192.168.60.20
+lease 0 0 30
+exit
+ip dhcp pool VLAN20
+network 192.168.20.0 255.255.255.0
+default-router 192.168.20.254
+dns-server 192.168.60.20
+lease 0 0 30
+exit
+ip dhcp pool VLAN40
+network 192.168.40.0 255.255.255.0
+default-router 192.168.40.254
+dns-server 192.168.60.20
+lease 0 0 30
+exit
+ip dhcp pool VLAN50
+network 192.168.50.0 255.255.255.0
+default-router 192.168.50.254
+dns-server 192.168.60.20
+lease 0 0 30
+exit
+access-list 100 remark ==== Library ACL: Stack room limited access ====
+access-list 100 permit tcp 192.168.30.0 0.0.0.255 host 192.168.60.10 eq 445
+access-list 100 permit tcp 192.168.30.0 0.0.0.255 host 192.168.60.10 eq 139
+access-list 100 permit tcp 192.168.30.0 0.0.0.255 host 192.168.60.20 eq 80
+access-list 100 deny   ip  192.168.30.0 0.0.0.255 any
+access-list 100 permit ip  any any
+interface vlan 30
+ip access-group 100 in
+exit
+ip route 0.0.0.0 0.0.0.0 192.168.1.2
+spanning-tree mode pvst
+spanning-tree vlan 30,40,50,60,99 priority 4096
+spanning-tree vlan 10,20 priority 8192
+end
+write
+
+S1配置命令如下：
+enable
+configure terminal
+hostname S1
+enable secret 123
+service password-encryption
+line console 0
+password 123
+login
+exit
+line vty 0 4
+password 123
+login
+exit
+vtp mode client
+vtp domain LIB2026
+vtp password lib123
+interface range fastEthernet 0/23 - 24
+switchport mode trunk
+channel-group 1 mode active
+exit
+interface port-channel 1
+switchport mode trunk
+exit
+interface fastEthernet 0/22
+switchport mode trunk
+exit
+interface range fastEthernet 0/1 - 4
+switchport mode access
+switchport access vlan 10
+switchport port-security
+switchport port-security maximum 1
+switchport port-security violation restrict
+spanning-tree portfast
+spanning-tree bpduguard enable
+exit
+spanning-tree mode pvst
+spanning-tree vlan 10 priority 4096
+spanning-tree vlan 20,30,40,50,60,99 priority 8192
+show vlan brief
+show etherchannel summary
+show spanning-tree vlan 10
+show port-security interface fastEthernet 0/1
+end
+write
+
+S2配置命令如下：
+enable
+configure terminal
+hostname S2
+enable secret 123
+service password-encryption
+line console 0
+password 123
+login
+exit
+line vty 0 4
+password 123
+login
+exit
+vtp mode client
+vtp domain LIB2026
+vtp password lib123
+interface fastEthernet 0/24
+switchport mode trunk
+exit
+interface fastEthernet 0/22
+switchport mode trunk
+exit
+interface range fastEthernet 0/1 - 3
+switchport mode access
+switchport access vlan 20
+switchport port-security
+switchport port-security maximum 1
+switchport port-security violation restrict
+spanning-tree portfast
+spanning-tree bpduguard enable
+exit
+interface fastEthernet 0/20
+switchport mode access
+switchport access vlan 50
+spanning-tree portfast
+exit
+spanning-tree mode pvst
+spanning-tree vlan 20 priority 4096
+spanning-tree vlan 10,30,40,50,60,99 priority 8192
+show vlan brief
+show interfaces trunk
+show spanning-tree vlan 20
+show spanning-tree vlan 10
+end
+write
+
+S3配置命令如下：
+enable
+configure terminal
+hostname S3
+enable secret 123
+service password-encryption
+line console 0
+password 123
+login
+exit
+line vty 0 4
+password 123
+login
+exit
+vtp mode client
+vtp domain LIB2026
+vtp password lib123
+interface fastEthernet 0/24
+switchport mode trunk
+exit
+interface range fastEthernet 0/1 - 2
+switchport mode access
+switchport access vlan 30
+switchport port-security
+switchport port-security maximum 1
+switchport port-security violation restrict
+spanning-tree portfast
+exit
+interface range fastEthernet 0/3 - 4
+switchport mode access
+switchport access vlan 40
+spanning-tree portfast
+exit
+spanning-tree mode pvst
+spanning-tree vlan 10,20,30,40,50,60,99 priority 8192
+show vlan brief
+show interfaces trunk
+show spanning-tree summary
+end
+write
+
+R1配置命令如下：
+enable
+configure terminal
+hostname R1
+enable secret 123
+service password-encryption
+line console 0
+password 123
+login
+exit
+line vty 0 4
+password 123
+login
+exit
+interface fastEthernet 0/0
+description ==== To S-Core Fa0/1 (inside) ====
+ip address 192.168.1.2 255.255.255.252
+ip nat inside
+no shutdown
+exit
+interface fastEthernet 0/1
+description ==== To ISP Fa0/0 (outside) ====
+ip address 200.1.1.1 255.255.255.252
+ip nat outside
+no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 200.1.1.2
+ip route 192.168.0.0 255.255.0.0 192.168.1.1
+access-list 1 remark ==== NAT: inside source addresses ====
+access-list 1 permit 192.168.0.0 0.0.255.255
+ip nat inside source list 1 interface fastEthernet 0/1 overload
+ip nat inside source static tcp 192.168.60.20 80 200.1.1.1 80
+access-list 10 remark ==== Only NMS VLAN99 can telnet ====
+access-list 10 permit 192.168.99.0 0.0.0.255
+line vty 0 4
+access-class 10 in
+exit
+end
+write
+
+ISP配置命令如下：
+enable
+configure terminal
+hostname ISP
+enable secret 123
+service password-encryption
+interface fastEthernet 0/0
+description ==== To R1 Fa0/1 ====
+ip address 200.1.1.2 255.255.255.252
+no shutdown
+exit
+interface fastEthernet 0/1
+description ==== To Internet Host ====
+ip address 202.100.1.254 255.255.255.0
+no shutdown
+exit
+interface loopback 0
+ip address 8.8.8.8 255.255.255.255
+exit
+ip route 0.0.0.0 0.0.0.0 200.1.1.1
+1) Setup → Basic Setup
+- Router IP  Address       : 192.168.50.2
+- Save Settings
+2) Wireless → Basic Wireless Settings
+- Network Mode   : Mixed
+- Network Name(SSID) : LIB-WLAN
+- SSID Broadcast : Enabled
+- Save Settings
+3) Wireless → Wireless Security
+- Security Mode  : WPA2 Personal
+- Passphrase     : lib12345
+- Save Settings
+end
+write
+
